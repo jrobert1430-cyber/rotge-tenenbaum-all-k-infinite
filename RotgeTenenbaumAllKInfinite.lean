@@ -14,12 +14,12 @@
   2. `counterexample_k4`: Explicit first dimension k = 4 volume
        N4 = 1319072817193347832748996883
      with two distinct minimal 4-boxes of common half-surface 885013227646862101790.
-  3. `prime_power_lift`: For ANY k ≥ 2, any non-unique minimal-surface volume n,
+  3. `prime_power_minimizer_lift`: For ANY k ≥ 2, any non-unique minimal-surface volume n,
      and ANY prime q > halfSurface(d₁), volume q^k * n also has non-unique
      minimal-surface k-boxes.
   4. `rotge_tenenbaum_infinitely_many_all_k`: For EVERY k ≥ 3 and EVERY bound M,
      there exists a volume n ≥ M with two distinct sorted global minimum-surface
-     integral k-boxes (combining `main_all_dimensions`, `prime_power_lift`, and
+     integral k-boxes (combining `main_all_dimensions`, `prime_power_minimizer_lift`, and
      Euclid's infinitude of primes).
 -/
 
