@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this formalization, please cite it as below."
+title: "Uniqueness of Minimum-Surface Integral Boxes Fails Infinitely Often in Every Dimension k >= 3 (Lean 4 Kernel-Verified Proof)"
+authors:
+  - family-names: "Roberts"
+    given-names: "J."
+version: "1.0.0"
+date-released: "2026-12-09"
+license: MIT
+keywords:
+  - Lean 4
+  - formal verification
+  - number theory
+  - integral boxes
+  - minimal surface area
+  - Rotge-Tenenbaum
