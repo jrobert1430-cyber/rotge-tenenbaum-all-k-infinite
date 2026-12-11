@@ -43,3 +43,12 @@
 
 ## 3. Signoff Gate
 Once **P1-1** (Table 1 stacked cells) and **P1-2** (`B_1` $\to$ `S_3` or `C_1(3)`) are fixed and `main.pdf` page 6 is visually re-verified, the JNT manuscript is ready for **`PASS`** signoff.
+
+---
+
+## Post-Fix Verification Addendum (`2026-12-10`)
+
+- **P1-1 (Table 1 stacked LR columns):** Resolved by converting Columns 3 and 4 to stacked `\begin{tabular}[t]` cells and normalizing thousands separators across all four rows; visually verified on rendered Page 6 (`doi83_p6-06.png`).
+- **P1-2 (Undefined symbol `$B_1$`):** Resolved by replacing `\HS(B_1)` with `S_3` (`paper/main.tex`).
+- **Final Rebuild:** `latexmk -pdf` exited `0`, `13` pages, `0` errors, `0` warnings, `0` overfull `\hbox`es.
+- **Updated Verdict:** **`PASS`** (`0` P0, `0` P1).

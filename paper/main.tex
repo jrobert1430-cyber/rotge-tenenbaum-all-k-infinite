@@ -1,0 +1,593 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!65!black,urlcolor=blue!55!black]{hyperref}
+
+\hypersetup{
+  pdftitle={Non-Uniqueness of Minimum-Surface Integral Boxes in Every Dimension k >= 3},
+  pdfauthor={Josh Roberts}
+}
+
+\numberwithin{equation}{section}
+\emergencystretch=1.5em
+
+\newcommand{\code}[1]{{\normalfont\ttfamily\small\def\_{\textunderscore\penalty100\hskip0pt\relax}#1}}
+\newcommand{\HS}{\operatorname{HS}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{openproblem}[theorem]{Open Problem}
+
+\title{\Large\textbf{Non-Uniqueness of Minimum-Surface Integral Boxes\\in Every Dimension $k \ge 3$}}
+
+\author{Josh Roberts\thanks{Independent Researcher. ORCID: \href{https://orcid.org/0009-0005-6232-3934}{0009-0005-6232-3934}. See the Reproducibility and AI-Assistance Disclosure section at the end of the paper.}}
+
+\date{December 10, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Rotg\'e and Tenenbaum (\emph{J.~Number Theory} \textbf{289}, 2026) investigated the problem $(\mathcal{P}_{n,k})$ of minimizing the surface area $2\sum_{i=1}^k \prod_{j\ne i} d_j$ of a $k$-dimensional box with positive integer edge lengths $1 \le d_1 \le \dots \le d_k$ and prescribed volume $\prod_{i=1}^k d_i = n$. While the minimizer is always unique for $k = 2$, they verified uniqueness numerically for $k \in \{3, 4, 5\}$ up to $n \le 10^8$ and left uniqueness for general $(n, k)$ open. We settle this question in the negative for every dimension $k \ge 3$:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item For every $k \ge 3$, setting $n_0 = 3 \cdot 19 \cdot 71 \cdot 109 \cdot 131 \cdot 457 \cdot 661 \cdot 3541^2$ (a $21$-digit integer) and $p_0 = 6{,}026{,}543$, the volume $N_k = p_0^{k-3} n_0$ admits exactly two distinct sorted primitive global minimal $k$-boxes.
+  \item A general prime-power scaling theorem for $k \ge 2$ shows that whenever a volume $n$ admits a minimal $k$-box $d$ and a prime $q$ satisfies $q > \HS(d) = \sum_{i=1}^k n/d_i$, scaling every edge by $q$ preserves global minimality for volume $q^k n$. Consequently, in every dimension $k \ge 3$, uniqueness fails for infinitely many volumes $n$ (at least $\gg_k X^{1/k}/\log X$ homothetic counterexample volumes up to $X$).
+  \item Using a balanced $3\times 3$ refinement matrix, we establish explicit small primitive counterexamples in dimensions $k = 3$ and $k = 4$: $N_3 = 278{,}129{,}550{,}930$ (with tied minimal boxes $(5555, 6699, 7474)$ and $(5858, 6105, 7777)$ of half-surface $128{,}799{,}341$) and $N_4^{\mathrm{rec}} = 6521 N_3 = 1{,}813{,}682{,}801{,}614{,}530$.
+\end{enumerate}
+All core disproofs, arbitrary-dimension lifting bounds, prime-power scaling lemmas, and record verifications are formally kernel-checked in standalone, zero-Mathlib Lean~4.36.0 using only standard axioms.
+\end{abstract}
+
+\noindent\textbf{MSC 2020:} 11N25, 11N37, 11Y55, 68V20.\\
+\textbf{Keywords:} integral boxes; minimal surface area; divisor distribution; refinement matrix; Lean~4 formal verification.
+
+\section{Introduction and Main Results}
+\label{sec:intro}
+
+The distribution of divisors of an integer near prescribed scales is a central theme in multiplicative number theory~\cite{tenenbaum1976deux,hooley1979new,erdos1979propinquity,erdos1981structure,erdos1983diviseurs,tenenbaum1984probabilite,hall1988divisors,ford2008distribution,tenenbaum2015introduction}. In two dimensions, a rectangle of integer sides $(d_1, d_2)$ and fixed area $d_1 d_2 = n$ minimizes its perimeter $2(d_1 + d_2)$ precisely when $d_1$ and $d_2$ are the middle divisors
+\[
+\rho_1(n) = \max\{d \mid n : d \le \sqrt{n}\}, \qquad \rho_2(n) = \min\{d \mid n : d \ge \sqrt{n}\} = \frac{n}{\rho_1(n)},
+\]
+whose average orders were investigated by Tenenbaum~\cite{tenenbaum1976deux} and refined by De Koninck and Razafindrasoanaivolala~\cite{dekoninck2020middle}.
+
+In a recent paper, Rotg\'e and Tenenbaum~\cite{rotge2026integral} generalized this problem to $k$-dimensional integral boxes.
+
+\begin{definition}[Admissible $k$-Boxes and Half-Surface Area]
+\label{def:box}
+Fix integers $n \ge 1$ and $k \ge 2$. An \emph{admissible integral $k$-box of volume $n$} is a non-decreasing $k$-tuple of positive integers $d = (d_1, \dots, d_k) \in \Z_{>0}^k$ satisfying $1 \le d_1 \le \dots \le d_k$ and $\prod_{i=1}^k d_i = n$. Its \emph{half-surface area} is
+\begin{equation}
+\label{eq:hs_def}
+\HS(d) \;=\; \sum_{i=1}^k \prod_{\substack{1 \le j \le k \\ j \ne i}} d_j \;=\; n \sum_{i=1}^k \frac{1}{d_i} \;\in\; \Z_{>0}.
+\end{equation}
+We call $d$ a \emph{minimal $k$-box} (or \emph{solution to $(\mathcal{P}_{n,k})$}) if $\HS(d) \le \HS(e)$ for every admissible integral $k$-box $e$ of volume $n$. We call $d$ \emph{primitive} if $\gcd(d_1, \dots, d_k) = 1$.
+\end{definition}
+
+Since the full $(k-1)$-dimensional surface measure of a box with edge lengths $(d_1, \dots, d_k)$ is $2\HS(d)$ and $n \ge 1$ is fixed, minimizing full surface area, half-surface area $\HS(d)$, and the reciprocal sum $\sum_{i=1}^k d_i^{-1}$ are equivalent. Moreover, sorting the edge lengths puts unordered multisets of positive edge lengths in bijection with admissible $k$-tuples.
+
+For $k = 2$, the objective $\HS(d_1, d_2) = d_1 + d_2 = d_1 + n/d_1$ is strictly decreasing in $d_1$ on $(0, \sqrt{n}]$, so $(\rho_1(n), \rho_2(n))$ is the unique minimal $2$-box for every $n \ge 1$. For $k \ge 3$, Rotg\'e and Tenenbaum~\cite{rotge2026integral} studied the asymptotic behavior of the edge lengths of minimal $k$-boxes, verified computationally that the minimal $k$-box is unique for $k \in \{3, 4, 5\}$ and all $n \le 10^8$, and left open whether uniqueness holds for all $(n, k)$ with $k \ge 3$.
+
+The purpose of this paper is to prove that uniqueness fails in \emph{every} dimension $k \ge 3$, in fact for infinitely many volumes $n$ in each dimension $k \ge 3$, and to exhibit small explicit primitive counterexamples in dimensions $k = 3$ and $k = 4$.
+
+\begin{theorem}[Primitive Non-Uniqueness in Every Dimension $k \ge 3$]
+\label{thm:all_k}
+Let
+\begin{equation}
+\label{eq:n0_p0}
+n_0 \;=\; 3 \cdot 19 \cdot 71 \cdot 109 \cdot 131 \cdot 457 \cdot 661 \cdot 3541^2 \;=\; 218{,}877{,}193{,}308{,}559{,}788{,}381, \qquad p_0 \;=\; 6{,}026{,}543,
+\end{equation}
+and set $S_3 = 110{,}533{,}689{,}768{,}463$. For every integer $k \ge 3$, define the volume $N_k = p_0^{k-3} n_0$ and the two distinct sorted primitive $k$-boxes
+\begin{align}
+C_1(k) &\;=\; \bigl(4{,}776{,}809,\; \underbrace{p_0, \dots, p_0}_{k-3},\; 6{,}525{,}503,\; 7{,}021{,}803\bigr), \label{eq:C1}\\
+C_2(k) &\;=\; \bigl(4{,}854{,}711,\; \underbrace{p_0, \dots, p_0}_{k-3},\; 6{,}147{,}961,\; 7{,}333{,}411\bigr). \label{eq:C2}
+\end{align}
+Then for every $k \ge 3$, $C_1(k)$ and $C_2(k)$ are distinct global minimal $k$-boxes of volume $N_k$, achieving common minimal half-surface area
+\begin{equation}
+\label{eq:Sk_formula}
+S_k \;=\;
+\begin{cases}
+S_3, & k = 3,\\
+p_0^{k-4}\bigl(p_0 S_3 + (k-3) n_0\bigr), & k \ge 4.
+\end{cases}
+\end{equation}
+Moreover, $C_1(k)$ and $C_2(k)$ are the \emph{only} minimal $k$-boxes of volume $N_k$.
+\end{theorem}
+
+The existence of at least two distinct minimizers $C_1(k) \ne C_2(k)$ in Theorem~\ref{thm:all_k} is kernel-verified in Lean~4.36.0 (\code{main\_all\_dimensions}); exact multiplicity $2$ follows directly from the strictness of every non-trivial case inequality in Section~\ref{sec:all_k} (Corollary~\ref{cor:exact_two}).
+
+To upgrade a single counterexample in dimension $k$ to infinitely many counterexample volumes, we prove a general prime-power scaling principle valid in all dimensions $k \ge 2$.
+
+\begin{theorem}[Prime-Power Minimizer Lifting and Infinitude in Every $k \ge 3$]
+\label{thm:infinitude}
+Let $k \ge 2$ and $n \ge 1$ be integers, and let $d$ be a minimal $k$-box of volume $n$. For every prime $q > \HS(d)$, the scaled tuple $q \cdot d = (q d_1, \dots, q d_k)$ is a minimal $k$-box of volume $q^k n$ with $\HS(q \cdot d) = q^{k-1} \HS(d)$. Furthermore, every minimal $k$-box of volume $q^k n$ has the form $q \cdot e$ for a minimal $k$-box $e$ of volume $n$.
+
+Consequently, for every integer $k \ge 3$, there exist infinitely many volumes $n \ge 1$ admitting exactly two distinct minimal $k$-boxes. In particular, the number of counterexample volumes $n \le X$ in dimension $k \ge 3$ is at least
+\begin{equation}
+\label{eq:count_lower}
+\bigl|\{n \le X : (\mathcal{P}_{n,k}) \text{ has non-unique minimizers}\}\bigr| \;\gg_k\; \frac{X^{1/k}}{\log X} \qquad (X \to \infty).
+\end{equation}
+\end{theorem}
+
+\begin{remark}[Homothetic vs.\ Primitive Scope]
+The scaled pairs $q \cdot C_1(k), q \cdot C_2(k)$ produced by Theorem~\ref{thm:infinitude} have $\gcd = q > 1$ and are geometrically homothetic to $C_1(k), C_2(k)$. Thus Theorem~\ref{thm:all_k} provides a \emph{primitive} counterexample in every dimension $k \ge 3$, while Theorem~\ref{thm:infinitude} provides infinitely many distinct counterexample \emph{volumes} in every dimension $k \ge 3$ via homothety. Whether infinitely many \emph{primitive} (non-homothetic) counterexamples exist for fixed $k \ge 3$ remains open (Open Problem~\ref{op:primitive}).
+\end{remark}
+
+Finally, searching for smaller balanced $3\times 3$ refinement matrices dramatically lowers the volume threshold in dimensions $k = 3$ and $k = 4$.
+
+\begin{theorem}[Small Explicit Counterexamples in Dimensions $k = 3$ and $k = 4$]
+\label{thm:records}
+Define the $12$-digit volume
+\begin{equation}
+\label{eq:N3_def}
+N_3 \;=\; 2 \cdot 3 \cdot 5 \cdot 7 \cdot 11^2 \cdot 29 \cdot 37 \cdot 101^2 \;=\; 278{,}129{,}550{,}930
+\end{equation}
+and the $16$-digit volume $N_4^{\mathrm{rec}} = 6521 \cdot N_3 = 1{,}813{,}682{,}801{,}614{,}530$.
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item For $k = 3$ and volume $N_3$, the two distinct primitive boxes
+  \[
+  R_1 = (5{,}555,\; 6{,}699,\; 7{,}474) \qquad\text{and}\qquad R_2 = (5{,}858,\; 6{,}105,\; 7{,}777)
+  \]
+  are the unique global minimal $3$-boxes, sharing half-surface area $\HS_3 = 128{,}799{,}341$.
+  \item For $k = 4$ and volume $N_4^{\mathrm{rec}}$, the two distinct primitive boxes
+  \[
+  R_1^{(4)} = (5{,}555,\; 6{,}521,\; 6{,}699,\; 7{,}474) \qquad\text{and}\qquad R_2^{(4)} = (5{,}858,\; 6{,}105,\; 6{,}521,\; 7{,}777)
+  \]
+  are the unique global minimal $4$-boxes, sharing half-surface area $\HS_4 = 1{,}118{,}030{,}053{,}591$.
+\end{enumerate}
+\end{theorem}
+
+Relative to the base volumes in Theorem~\ref{thm:all_k}, $N_3$ is smaller than $n_0$ by a factor of $n_0 / N_3 \approx 7.87 \times 10^8$, and $N_4^{\mathrm{rec}}$ is smaller than $N_4 = p_0 n_0$ by a factor of $N_4 / N_4^{\mathrm{rec}} \approx 7.27 \times 10^{11}$. Combined with the numerical verification of Rotg\'e and Tenenbaum~\cite{rotge2026integral} up to $10^8$, Theorem~\ref{thm:records}(1) brackets the smallest $k = 3$ counterexample volume $n_{\min}(3)$ by
+\[
+10^8 \;<\; n_{\min}(3) \;\le\; 278{,}129{,}550{,}930.
+\]
+Note that our Lean~4.36.0 all-$k$ lifting theorem is proved for $(n_0, p_0)$ (Theorem~\ref{thm:all_k}); for $(N_3, 6521)$ we prove and formalize $k = 3$ and $k = 4$ only (Remark~\ref{rem:record_lift}).
+
+\section{Refinement-Matrix Construction and Proof of Theorem~\ref{thm:records}}
+\label{sec:refinement}
+
+\subsection{Why Naive Factor Swaps Fail and How Refinement Matrices Work}
+
+To appreciate why Rotg\'e and Tenenbaum's numerical search up to $n \le 10^8$ encountered no ties, consider first the naive attempt to create two $3$-boxes $(a_1, a_2, a_3)$ and $(b_1, b_2, b_3)$ of equal volume $n$ and equal half-surface area: fix one shared edge $a_1 = b_1$ and ask for $a_2 a_3 = b_2 b_3$ with $a_2 + a_3 = b_2 + b_3$. By Vieta's formulas, $\{a_2, a_3\} = \{b_2, b_3\}$, so no genuine tie can share an edge in $k = 3$.
+
+A genuine $3$-box tie must therefore redistribute prime factors across \emph{all three} coordinates simultaneously. Any two factorizations $a_1 a_2 a_3 = b_1 b_2 b_3 = n$ admit a $3 \times 3$ positive integer \emph{refinement matrix} $M = (m_{ij})_{1 \le i,j \le 3}$ whose row products are $a_i = \prod_{j=1}^3 m_{ij}$ and whose column products are $b_j = \prod_{i=1}^3 m_{ij}$. Equal half-surface area is equivalent to the Diophantine reciprocal-sum equation
+\begin{equation}
+\label{eq:recip_tie}
+\frac{1}{a_1} + \frac{1}{a_2} + \frac{1}{a_3} \;=\; \frac{1}{b_1} + \frac{1}{b_2} + \frac{1}{b_3}.
+\end{equation}
+Finding solutions to~\eqref{eq:recip_tie} alone is easy, but nearly all small solutions fail \emph{global minimality}: if the $9$ matrix entries $m_{ij}$ are small composite numbers or poorly separated, the total number of divisors $\tau(n)$ is large enough that some \emph{recombination} of factors across rows and columns yields a strictly more cubical box $(x, y, z)$ closer to $(n^{1/3}, n^{1/3}, n^{1/3})$, strictly reducing $\HS$.
+
+Surviving global minimality therefore imposes two competing constraints on $M$:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item All six row and column products $a_i, b_j$ must sit tightly clustered around $n^{1/3}$ so that $\HS / (3 n^{2/3})$ is very close to $1$.
+  \item The matrix entries $m_{ij}$ must have minimal excess divisibility (ideally prime or small prime-power entries), preventing intermediate divisors from forming a strictly more balanced triple.
+\end{enumerate}
+
+The two refinement matrices underlying Theorems~\ref{thm:all_k} and~\ref{thm:records} are
+\begin{equation}
+\label{eq:matrices}
+M_0 \;=\;
+\begin{pmatrix}
+3541 & 71 & 19 \\
+457 & 131 & 109 \\
+3 & 661 & 3541
+\end{pmatrix},
+\qquad
+M_{\mathrm{rec}} \;=\;
+\begin{pmatrix}
+101 & 11 & 5 \\
+2 & 101 & 37 \\
+29 & 7 & 33
+\end{pmatrix}.
+\end{equation}
+Notice that $M_0$ uses only primes (with $3541$ repeated on the diagonal) so $\Omega(n_0) = 9$ and $\tau(n_0) = 384$, giving $S_3/(3 n_0^{2/3}) \approx 1.014471$ and runner-up margin $+1.79\%$. In $M_{\mathrm{rec}}$, allowing the single composite entry $33 = 3 \cdot 11$ (together with repeated primes $11$ and $101$) tightens the aspect ratio to $7474 / 5555 \approx 1.3455$ and $\HS_3 / (3 N_3^{2/3}) \approx 1.007614$, shrinking the volume by nearly nine orders of magnitude while retaining a positive runner-up margin of $+22{,}220$ ($+0.017\%$). Figure~\ref{fig:refinement} illustrates the row/column pairing of $M_{\mathrm{rec}}$.
+
+\begin{figure}[t]
+\centering
+\fbox{\parbox{0.93\textwidth}{\centering\small
+\vspace{4pt}
+\textbf{Refinement Matrix $M_{\mathrm{rec}}$} \quad ($\prod_{i,j} m_{ij} = N_3 = 278{,}129{,}550{,}930$)
+\vspace{6pt}
+
+\[
+\renewcommand{\arraystretch}{1.35}
+\begin{array}{ccc@{\quad}c@{\quad}l}
+\boxed{101} & \boxed{\;\;11\;\;} & \boxed{\;\;5\;\;} & \xrightarrow{\;\text{row }1\;} & \textcolor{blue!60!black}{\mathbf{5{,}555}} \\
+\boxed{\;\;\;2\;\;\;} & \boxed{101} & \boxed{\;37\;} & \xrightarrow{\;\text{row }2\;} & \textcolor{blue!60!black}{\mathbf{7{,}474}} \\
+\boxed{\;\;29\;\;} & \boxed{\;\;7\;\;} & \boxed{\;33\;} & \xrightarrow{\;\text{row }3\;} & \textcolor{blue!60!black}{\mathbf{6{,}699}} \\[4pt]
+\big\downarrow & \big\downarrow & \big\downarrow & & \text{\footnotesize\textcolor{blue!60!black}{Row box $R_1 = (5{,}555,\; 6{,}699,\; 7{,}474)$}} \\
+\textcolor{teal!65!black}{\mathbf{5{,}858}} & \textcolor{teal!65!black}{\mathbf{7{,}777}} & \textcolor{teal!65!black}{\mathbf{6{,}105}} & & \text{\footnotesize\textcolor{teal!65!black}{Col box $R_2 = (5{,}858,\; 6{,}105,\; 7{,}777)$}}
+\end{array}
+\]
+\vspace{2pt}
+\footnotesize
+$\HS(R_1) = \HS(R_2) = 128{,}799{,}341$ \quad $\cdot$ \quad Reduced reciprocal sum: $\dfrac{115{,}931}{250{,}341{,}630}$ \quad $\cdot$ \quad Runner-up among $4{,}376$ boxes: $+22{,}220$
+\vspace{4pt}
+}}
+\caption{The $3\times 3$ refinement matrix $M_{\mathrm{rec}}$ realizing the volume $N_3 = 278{,}129{,}550{,}930$ of Theorem~\ref{thm:records}(1). Row products form $R_1$ and column products form $R_2$, achieving identical minimal half-surface area $\HS_3 = 128{,}799{,}341$.}
+\label{fig:refinement}
+\end{figure}
+
+\subsection{Finite Verification of the Base Cases (\texorpdfstring{$n_0$ and $N_3$}{n0 and N3})}
+\label{sec:base_cases}
+
+To certify that a candidate volume $n$ has no admissible $3$-box with smaller half-surface area, observe that every sorted triple $1 \le x \le y \le z$ with $xyz = n$ satisfies $x^3 \le n$ and $y^2 \le n/x \le n$. Thus every admissible $3$-box is uniquely indexed by a pair of divisors $(x, y)$ of $n$ with $x \le \lfloor n^{1/3}\rfloor$, $x \le y \le \lfloor (n/x)^{1/2}\rfloor$, and $xy \mid n$, setting $z = n/(xy)$.
+
+\begin{lemma}[Certified Base Cases in Dimension $k = 3$]
+\label{lem:base_k3}
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item For $n_0 = 3 \cdot 19 \cdot 71 \cdot 109 \cdot 131 \cdot 457 \cdot 661 \cdot 3541^2$ ($\tau(n_0) = 384$, $2{,}188$ admissible $3$-boxes), every admissible $3$-box $d$ satisfies $\HS(d) \ge S_3 = 110{,}533{,}689{,}768{,}463$, with equality if and only if $d \in \{C_1(3), C_2(3)\}$. Every other admissible $3$-box satisfies $\HS(d) \ge S_3 + 1{,}977{,}732{,}945{,}768$.
+  \item For $N_3 = 2 \cdot 3 \cdot 5 \cdot 7 \cdot 11^2 \cdot 29 \cdot 37 \cdot 101^2$ ($\tau(N_3) = 576$, $4{,}376$ admissible $3$-boxes), every admissible $3$-box $d$ satisfies $\HS(d) \ge \HS_3 = 128{,}799{,}341$, with equality if and only if $d \in \{R_1, R_2\}$. Every other admissible $3$-box satisfies $\HS(d) \ge \HS_3 + 22{,}220$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Because every prime factor appearing in~\eqref{eq:n0_p0} and~\eqref{eq:N3_def} is prime (the largest being $3541$, checked by trial division up to $59$), unique factorization determines the exact divisor sets of sizes $\tau(n_0) = 2^7 \cdot 3 = 384$ and $\tau(N_3) = 2^6 \cdot 3^2 = 576$. Direct computation verifies the products and half-surface areas of $C_1(3), C_2(3)$ and $R_1, R_2$:
+\begin{align*}
+\HS(4776809, 6525503, 7021803) &= \HS(4854711, 6147961, 7333411) = 110{,}533{,}689{,}768{,}463,\\
+\HS(5555, 6699, 7474) &= \HS(5858, 6105, 7777) = 128{,}799{,}341.
+\end{align*}
+Exhaustive evaluation over all admissible pairs $(x, y)$ with $x^3 \le n$, $x \le y$, $xy \mid n$, and $y \le n/(xy)$ confirms both global lower bounds (formally kernel-checked in Lean~4.36.0 via \code{checkAllBoxes3\_true} and \code{check\_all\_boxes3\_true} without \code{native\_decide}) and yields the exact runner-up gaps and exact multiplicity $2$ (confirmed independently by arbitrary-precision Python verification).
+\end{proof}
+
+\subsection{Elementary AM--GM Proof of Theorem~\ref{thm:records}(2) (\texorpdfstring{$k = 4$}{k = 4} Record)}
+
+We will repeatedly use the pure-integer form of the three-variable AM--GM inequality.
+
+\begin{lemma}[Three-Variable Integer AM--GM]
+\label{lem:amgm3}
+For all non-negative integers $x, y, z \in \Z_{\ge 0}$,
+\begin{equation}
+\label{eq:amgm3}
+27 x y z \;\le\; (x + y + z)^3,
+\end{equation}
+with equality if and only if $x = y = z$.
+\end{lemma}
+
+\begin{proof}
+By symmetry assume $x \le y \le z$ and write $y = x + u$, $z = x + u + v$ with $u, v \ge 0$. Expanding directly gives
+\[
+(x + y + z)^3 - 27 x y z \;=\; (3x + 2u + v)^3 - 27 x (x + u)(x + u + v) \;=\; 9(u^2 + uv + v^2)x + (2u + v)^3 \;\ge\; 0,
+\]
+with equality if and only if $u = v = 0$, i.e., $x = y = z$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:records}]
+Part~(1) is Lemma~\ref{lem:base_k3}(2). For Part~(2), set $p = 6521$. Trial division up to $80$ ($81^2 = 6561 > 6521$) verifies that $p$ is prime, and $N_3 \equiv 6286 \not\equiv 0 \pmod{6521}$, so $p \nmid N_3$. Since $5555 < 5858 < 6105 < p < 6699 < 7474 < 7777$, both $R_1^{(4)}$ and $R_2^{(4)}$ are distinct sorted primitive $4$-boxes of volume $N_4^{\mathrm{rec}} = p N_3$, with common half-surface area
+\begin{align*}
+\HS\bigl(R_1^{(4)}\bigr) \;=\; \HS\bigl(R_2^{(4)}\bigr) &\;=\; N_3 + p \cdot \HS_3 \\
+&\;=\; 278{,}129{,}550{,}930 + 6521 \cdot 128{,}799{,}341 \;=\; 1{,}118{,}030{,}053{,}591.
+\end{align*}
+
+Now let $d = (d_1, d_2, d_3, d_4)$ be any admissible $4$-box of volume $p N_3$. Because $p$ is prime and $p \mid d_1 d_2 d_3 d_4$, Euclid's lemma implies that $p$ divides at least one edge. Up to permutation of the four edges, write the four positive integer edge lengths as $(a, b, c, p m)$ with $a b c m = N_3$ and $m \ge 1$. Their half-surface area is
+\begin{equation}
+\label{eq:hs4_decomp}
+\HS(a, b, c, p m) \;=\; a b c + p m (a b + b c + c a) \;=\; \frac{N_3}{m} + p m S,
+\end{equation}
+where $S = a b + b c + c a$. We split into three cases according to $m$:
+
+\begin{itemize}[leftmargin=1.6em,itemsep=3pt]
+  \item \textbf{Case $m = 1$:} Then $a b c = N_3$. Sorting $(a, b, c)$ and applying Lemma~\ref{lem:base_k3}(2) gives $S \ge \HS_3$, so $\HS(a, b, c, p) = N_3 + p S \ge N_3 + p \HS_3 = \HS_4$, with equality if and only if the sorted triple of $(a, b, c)$ belongs to $\{R_1, R_2\}$, hence if and only if $d \in \{R_1^{(4)}, R_2^{(4)}\}$.
+  \item \textbf{Case $m = 2$:} Then $a b c = N_3 / 2 = 139{,}064{,}775{,}465$. Applying Lemma~\ref{lem:amgm3} to $(a b, b c, c a)$ gives
+  \[
+  S^3 \;\ge\; 27 (a b)(b c)(c a) \;=\; 27 (a b c)^2 \;=\; 27 \cdot (139{,}064{,}775{,}465)^2 \;>\; (80{,}525{,}361)^3,
+  \]
+  so $S \ge 80{,}525{,}362$ (even the weaker threshold $S \ge 75{,}062{,}513$ suffices). Consequently,
+  \begin{align*}
+  \HS(a, b, c, 2p) &\;=\; \frac{N_3}{2} + 2 p S \\
+  &\;\ge\; 139{,}064{,}775{,}465 + 13{,}042 \cdot 80{,}525{,}362 \;=\; 1{,}189{,}276{,}546{,}669 \;>\; \HS_4.
+  \end{align*}
+  \item \textbf{Case $m \ge 3$:} Applying Lemma~\ref{lem:amgm3} to $(a b, b c, c a)$ yields
+  \[
+  (m S)^3 \;=\; m^3 S^3 \;\ge\; 27 m^3 (a b c)^2 \;=\; 27 m (a b c m)^2 \;=\; 27 m N_3^2 \;\ge\; 81 N_3^2 \;>\; (184{,}357{,}055)^3,
+  \]
+  so $m S \ge 184{,}357{,}056$ (again even $m S \ge 171{,}450{,}706$ suffices). Dropping the positive term $N_3/m$ gives
+  \[
+  \HS(a, b, c, p m) \;>\; p (m S) \;\ge\; 6521 \cdot 184{,}357{,}056 \;=\; 1{,}202{,}192{,}362{,}176 \;>\; \HS_4.
+  \]
+\end{itemize}
+Because Cases $m = 2$ and $m \ge 3$ give strict inequalities, $R_1^{(4)}$ and $R_2^{(4)}$ are the unique global minimal $4$-boxes of volume $N_4^{\mathrm{rec}}$.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Master summary of verified primitive ($\gcd = 1$) counterexample volumes, divisor counts $\tau(n)$, total sorted admissible $k$-boxes, tied minimal boxes, global minimum half-surface areas, and exact runner-up gaps.}
+\label{tab:constants}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X c r@{}}
+\toprule
+\textbf{Case} & \textbf{Exact Volume \& Tied Minimal Boxes} & \begin{tabular}[t]{@{}c@{}}$\tau(n)$ \\ \textbf{Boxes}\end{tabular} & \begin{tabular}[t]{@{}r@{}}\textbf{Min $\HS$} \\ \textbf{Runner-Up Gap}\end{tabular} \\
+\midrule
+$n_0$ ($k=3$) & $218{,}877{,}193{,}308{,}559{,}788{,}381$ ($21$ digits)\newline $(4{,}776{,}809, 6{,}525{,}503, 7{,}021{,}803)$,\; $(4{,}854{,}711, 6{,}147{,}961, 7{,}333{,}411)$ & \begin{tabular}[t]{@{}c@{}}$384$ \\ $2{,}188$\end{tabular} & \begin{tabular}[t]{@{}r@{}}$110{,}533{,}689{,}768{,}463$ \\ ($+1.79\%$)\end{tabular} \\[8pt]
+$N_4 = p_0 n_0$ & $1{,}319{,}072{,}817{,}193{,}347{,}832{,}748{,}996{,}883$ ($28$ digits)\newline $(4{,}776{,}809, p_0, 6{,}525{,}503, 7{,}021{,}803)$,\; $(4{,}854{,}711, p_0, 6{,}147{,}961, 7{,}333{,}411)$ & \begin{tabular}[t]{@{}c@{}}$768$ \\ $27{,}563$\end{tabular} & \begin{tabular}[t]{@{}r@{}}$885{,}013{,}227{,}646{,}862{,}101{,}790$ \\ ($+1.35\%$)\end{tabular} \\[8pt]
+$N_3$ ($k=3$) & $278{,}129{,}550{,}930$ ($12$ digits)\newline $(5{,}555, 6{,}699, 7{,}474)$,\; $(5{,}858, 6{,}105, 7{,}777)$ & \begin{tabular}[t]{@{}c@{}}$576$ \\ $4{,}376$\end{tabular} & \begin{tabular}[t]{@{}r@{}}$128{,}799{,}341$ \\ ($+22{,}220$, $+0.017\%$)\end{tabular} \\[8pt]
+$N_4^{\mathrm{rec}} = 6521 N_3$ & $1{,}813{,}682{,}801{,}614{,}530$ ($16$ digits)\newline $(5{,}555, 6{,}521, 6{,}699, 7{,}474)$,\; $(5{,}858, 6{,}105, 6{,}521, 7{,}777)$ & \begin{tabular}[t]{@{}c@{}}$1{,}152$ \\ $68{,}779$\end{tabular} & \begin{tabular}[t]{@{}r@{}}$1{,}118{,}030{,}053{,}591$ \\ ($+144{,}896{,}620$, $+0.013\%$)\end{tabular} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Proof of Theorem~\ref{thm:all_k}: Arbitrary-Dimension Lifting}
+\label{sec:all_k}
+
+For $k = 3$, Theorem~\ref{thm:all_k} reduces immediately to Lemma~\ref{lem:base_k3}(1). Fix therefore an integer $k = t + 3 \ge 4$ (so $t = k - 3 \ge 1$). We verify first that $p_0 = 6{,}026{,}543$ is prime (by trial division up to $2455$, since $2455^2 = 6{,}027{,}025 > p_0$), that $p_0 \nmid n_0$ (all prime factors of $n_0$ are $\le 3541 < p_0$), and that $4{,}776{,}809 < 4{,}854{,}711 < p_0 < 6{,}147{,}961 < 6{,}525{,}503 < 7{,}021{,}803 < 7{,}333{,}411$. Hence $C_1(k)$ and $C_2(k)$ in~\eqref{eq:C1}--\eqref{eq:C2} are distinct sorted primitive $k$-boxes of volume $N_k = p_0^t n_0$. Since each of the $t$ entries equal to $p_0$ contributes $N_k / p_0 = p_0^{t-1} n_0$ to $\HS$ and the remaining three entries contribute $p_0^t S_3$, both $C_1(k)$ and $C_2(k)$ have half-surface area
+\[
+\HS\bigl(C_1(k)\bigr) \;=\; \HS\bigl(C_2(k)\bigr) \;=\; p_0^{t-1}\bigl(p_0 S_3 + t n_0\bigr) \;=\; S_k.
+\]
+
+\subsection{\texorpdfstring{$p_0$}{p0}-Adic Factorization and Exponent Partition}
+
+Let $D = (D_1, \dots, D_{t+3})$ be any admissible $k$-box of volume $N_k = p_0^t n_0$. By unique factorization, each edge decomposes uniquely as
+\[
+D_i \;=\; p_0^{e_i} d_i \qquad (e_i \in \Z_{\ge 0},\; d_i \in \Z_{>0},\; p_0 \nmid d_i),
+\]
+with $\sum_{i=1}^{t+3} e_i = t$ and $\prod_{i=1}^{t+3} d_i = n_0$. Partition the index set $\{1, \dots, t+3\}$ into three disjoint classes:
+\[
+I_0 = \{i : e_i = 0\}, \qquad I_1 = \{i : e_i = 1\}, \qquad I_2 = \{i : e_i \ge 2\},
+\]
+with cardinalities $m_0 = |I_0|$, $m_1 = |I_1|$, and $m_2 = |I_2|$.
+
+\begin{lemma}[Pigeonhole Exponent Bounds and Truncated Half-Surface Inequality]
+\label{lem:pigeonhole}
+With the notation above,
+\begin{align}
+m_0 + m_1 + m_2 &\;=\; t + 3, \label{eq:m_sum}\\
+m_1 + 2 m_2 &\;\le\; t, \label{eq:e_sum}\\
+m_0 &\;\ge\; 3 + m_2 \;\ge\; 3, \label{eq:m0_lb}\\
+t &\;\le\; m_1 + 2(m_0 - 3). \label{eq:t_ub}
+\end{align}
+Moreover, dropping the $I_2$ terms yields
+\begin{equation}
+\label{eq:hs_drop_I2}
+\HS(D) \;\ge\; p_0^{t-1} \left(p_0 \sum_{i \in I_0} \frac{n_0}{d_i} + \sum_{i \in I_1} \frac{n_0}{d_i}\right),
+\end{equation}
+with strict inequality whenever $m_2 > 0$.
+\end{lemma}
+
+\begin{proof}
+Equation~\eqref{eq:m_sum} counts indices, and~\eqref{eq:e_sum} follows from $t = \sum_i e_i \ge \sum_{I_1} 1 + \sum_{I_2} 2 = m_1 + 2 m_2$. Subtracting~\eqref{eq:e_sum} from~\eqref{eq:m_sum} gives $m_0 - m_2 \ge 3$, which is~\eqref{eq:m0_lb}. From~\eqref{eq:m_sum} and $m_2 \le m_0 - 3$ we obtain $t = m_0 + m_1 + m_2 - 3 \le m_1 + 2(m_0 - 3)$, proving~\eqref{eq:t_ub}. Finally,
+\[
+\HS(D) \;=\; \sum_{i=1}^{t+3} \frac{p_0^t n_0}{p_0^{e_i} d_i} \;=\; p_0^t \sum_{i \in I_0} \frac{n_0}{d_i} + p_0^{t-1} \sum_{i \in I_1} \frac{n_0}{d_i} + \sum_{i \in I_2} \frac{p_0^{t - e_i} n_0}{d_i},
+\]
+and every term in the final sum is strictly positive, yielding~\eqref{eq:hs_drop_I2}.
+\end{proof}
+
+Now subdivide $I_1$ into its unit and non-unit $d_i$ parts:
+\[
+r_1 \;=\; \bigl|\{i \in I_1 : d_i > 1\}\bigr|, \qquad c_1 \;=\; \bigl|\{i \in I_1 : d_i = 1\}\bigr| \;=\; m_1 - r_1.
+\]
+Because the total prime multiplicity of $n_0$ is $\Omega(n_0) = 9$ and $\prod_{i=1}^{t+3} d_i = n_0$, at most $9$ of the integers $d_1, \dots, d_{t+3}$ can exceed $1$. In particular, $0 \le r_1 \le 9$, and the unit entries in $I_1$ contribute at least
+\begin{equation}
+\label{eq:I1_unit_lb}
+\sum_{i \in I_1} \frac{n_0}{d_i} \;\ge\; c_1 n_0,
+\end{equation}
+with strict inequality whenever $r_1 \ge 1$. Combining~\eqref{eq:hs_drop_I2} and~\eqref{eq:I1_unit_lb}, to prove $\HS(D) \ge S_k = p_0^{t-1}(p_0 S_3 + t n_0)$ it suffices to prove
+\begin{equation}
+\label{eq:key_target}
+p_0 \sum_{i \in I_0} \frac{n_0}{d_i} + c_1 n_0 \;\ge\; p_0 S_3 + t n_0.
+\end{equation}
+
+\subsection{Four-Case Analysis}
+
+We exhaust all possibilities for $(m_0, r_1)$ in four clean cases, showing that every case other than Case~1a produces a \emph{strict} inequality in~\eqref{eq:key_target}.
+
+\paragraph{Case 1a: $m_0 = 3$ and $r_1 = 0$.}
+By~\eqref{eq:m0_lb}, $m_2 = 0$, so $c_1 = m_1 = t$ by~\eqref{eq:m_sum}. Since $d_i = 1$ for every $i \in I_1$ and $I_2 = \emptyset$, the three edges $d_{i_1}, d_{i_2}, d_{i_3}$ indexed by $I_0$ satisfy $d_{i_1} d_{i_2} d_{i_3} = n_0$. Applying Lemma~\ref{lem:base_k3}(1) to the sorted triple of $(d_{i_1}, d_{i_2}, d_{i_3})$ gives
+\[
+\sum_{i \in I_0} \frac{n_0}{d_i} \;\ge\; S_3,
+\]
+and therefore $p_0 \sum_{I_0} (n_0/d_i) + c_1 n_0 \ge p_0 S_3 + t n_0$, with equality if and only if the sorted triple of $(d_i)_{i \in I_0}$ lies in $\{C_1(3), C_2(3)\}$, i.e., if and only if $D \in \{C_1(k), C_2(k)\}$.
+
+\paragraph{Case 1b: $m_0 = 3$ and $1 \le r_1 \le 9$.}
+Again $m_2 = 0$ and $m_1 = c_1 + r_1 = t$, so~\eqref{eq:key_target} reduces to proving
+\begin{equation}
+\label{eq:case1b_goal}
+p_0 \sum_{i \in I_0} \frac{n_0}{d_i} \;>\; p_0 S_3 + r_1 n_0.
+\end{equation}
+Write $I_0 = \{i_1, i_2, i_3\}$, $u = \prod_{i \in I_1} d_i$, and $X_\alpha = n_0 / d_{i_\alpha}$ for $\alpha \in \{1, 2, 3\}$. Since $d_{i_1} d_{i_2} d_{i_3} u = n_0$, we have
+\[
+X_1 X_2 X_3 \;=\; \frac{n_0^3}{d_{i_1} d_{i_2} d_{i_3}} \;=\; u n_0^2.
+\]
+Crucially, $n_0$ is \emph{odd}, so every divisor $d_i > 1$ of $n_0$ satisfies $d_i \ge 3$. Because $u$ is the product of $r_1$ divisors $d_i > 1$, we obtain $u \ge 3^{r_1}$. Applying Lemma~\ref{lem:amgm3} to $(X_1, X_2, X_3)$ gives
+\begin{equation}
+\label{eq:case1b_amgm}
+\left(p_0 (X_1 + X_2 + X_3)\right)^3 \;\ge\; 27 p_0^3 X_1 X_2 X_3 \;=\; 27 p_0^3 u n_0^2 \;\ge\; 27 \cdot 3^{r_1} p_0^3 n_0^2.
+\end{equation}
+As verified in Table~\ref{tab:case1b} (and checked in exact integer arithmetic in Lean~4.36.0), for every $r_1 \in \{1, \dots, 9\}$,
+\begin{equation}
+\label{eq:case1b_num}
+\bigl(p_0 S_3 + r_1 n_0\bigr)^3 \;<\; 27 \cdot 3^{r_1} p_0^3 n_0^2.
+\end{equation}
+Taking cube roots (monotone on $\Z_{\ge 0}$) in~\eqref{eq:case1b_amgm} and~\eqref{eq:case1b_num} establishes the strict inequality~\eqref{eq:case1b_goal}.
+
+\begin{table}[t]
+\centering
+\caption{Exact safety ratios $\mathrm{RHS}/\mathrm{LHS} = 27 \cdot 3^{r_1} p_0^3 n_0^2 / (p_0 S_3 + r_1 n_0)^3 > 1$ certifying the strict inequality~\eqref{eq:case1b_num} in Case~1b for all $1 \le r_1 \le 9$.}
+\label{tab:case1b}
+\small
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+$r_1$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ & $7$ & $8$ & $9$ \\
+\midrule
+$\mathrm{RHS}/\mathrm{LHS}$ & $1.2253$ & $1.8942$ & $3.3028$ & $6.2590$ & $12.6082$ & $26.6132$ & $58.2870$ & $131.5306$ & $304.2352$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Case 2a: $4 \le m_0 \le 9$.}
+By~\eqref{eq:t_ub} and $r_1 \le 9$, we have
+\[
+t - c_1 \;\le\; r_1 + 2(m_0 - 3) \;\le\; 9 + 2(9 - 3) \;=\; 21.
+\]
+Hence~\eqref{eq:key_target} holds strictly once we show $p_0 \sum_{i \in I_0} (n_0/d_i) > p_0 S_3 + 21 n_0$. Let $d_{\min} = \min_{i \in I_0} d_i$. Since $m_0 \ge 4$,
+\[
+d_{\min}^4 \;\le\; d_{\min}^{m_0} \;\le\; \prod_{i \in I_0} d_i \;\le\; n_0 \;<\; 121{,}633^4 \;=\; 218{,}879{,}795{,}298{,}335{,}982{,}721,
+\]
+so $d_{\min} \le 121{,}632$ (note $121{,}632^4 = 218{,}872{,}597{,}347{,}252{,}043{,}776 \le n_0$). Direct exact multiplication confirms
+\begin{align*}
+121{,}632\,(p_0 S_3 + 21 n_0) &\;=\; 640{,}095{,}344{,}435{,}278{,}014{,}772{,}077{,}120 \\
+&\;<\; 1{,}319{,}072{,}817{,}193{,}347{,}832{,}748{,}996{,}883 \;=\; p_0 n_0
+\end{align*}
+(a factor of $2.0607$ margin). Dividing by $d_{\min} \le 121{,}632$ yields
+\[
+p_0 \sum_{i \in I_0} \frac{n_0}{d_i} \;\ge\; p_0 \frac{n_0}{d_{\min}} \;>\; p_0 S_3 + 21 n_0 \;\ge\; p_0 S_3 + (t - c_1) n_0,
+\]
+proving strict inequality in~\eqref{eq:key_target}.
+
+\paragraph{Case 2b: $m_0 \ge 10$.}
+Again~\eqref{eq:t_ub} and $r_1 \le 9$ give $t - c_1 \le 2(m_0 - 3) + 9$. Because $\Omega(n_0) = 9$, at most $9$ indices in $I_0$ have $d_i > 1$, so at least $m_0 - 9 \ge 1$ indices in $I_0$ satisfy $d_i = 1$. Every such index contributes $p_0 n_0$ to $p_0 \sum_{i \in I_0} (n_0/d_i)$. Moreover, $p_0 S_3 / n_0 \approx 3.0434 < 4$, i.e., $p_0 S_3 < 4 n_0$. Since $m_0 \ge 10$ implies $2(m_0 - 3) + 13 = 2 m_0 + 7 \le 27(m_0 - 9)$ (with equality at $m_0 = 10$: $27 = 27 \cdot 1$), we obtain
+\[
+p_0 S_3 + (t - c_1) n_0 \;<\; \bigl(2(m_0 - 3) + 13\bigr) n_0 \;\le\; 27(m_0 - 9) n_0 \;<\; p_0 (m_0 - 9) n_0 \;\le\; p_0 \sum_{i \in I_0} \frac{n_0}{d_i},
+\]
+using $27 < 6{,}026{,}543 = p_0$.
+
+\begin{corollary}[Exact Multiplicity $2$ for $N_k$]
+\label{cor:exact_two}
+For every $k \ge 3$, $C_1(k)$ and $C_2(k)$ are the only minimal $k$-boxes of volume $N_k$.
+\end{corollary}
+
+\begin{proof}
+Cases~1b, 2a, and~2b all produce strict inequalities $\HS(D) > S_k$. Equality $\HS(D) = S_k$ therefore forces Case~1a ($m_0 = 3$, $r_1 = 0$, $m_2 = 0$), where $t$ edges equal $p_0$ and the remaining three edges multiply to $n_0$ with half-surface $S_3$. By Lemma~\ref{lem:base_k3}(1), those three edges must sort to $C_1(3)$ or $C_2(3)$, so $D \in \{C_1(k), C_2(k)\}$.
+\end{proof}
+
+This completes the proof of Theorem~\ref{thm:all_k}.
+
+\begin{remark}[Why the Naive Proof Does Not Transfer Verbatim to $(N_3, 6521)$]
+\label{rem:record_lift}
+Two properties of $(n_0, p_0)$ make the proof of Theorem~\ref{thm:all_k} remarkably short: $n_0$ is odd (giving $u \ge 3^{r_1}$ in Case~1b), and $\lfloor n_0^{1/4} \rfloor = 121{,}632$ is small relative to $p_0 = 6{,}026{,}543$ (clearing Case~2a with a single $I_0$ term). For the smaller record volume $N_3 = 278{,}129{,}550{,}930$ and $p = 6521$, $N_3$ is even ($v_2(N_3) = 1$) and $\lfloor N_3^{1/4}\rfloor = 726$ is only $8.98\times$ smaller than $6521$, so those two single-step estimates fail verbatim for $k \ge 5$. Accordingly, Theorem~\ref{thm:records} claims $(N_3, 6521)$ only for $k \in \{3, 4\}$, while Theorem~\ref{thm:all_k} establishes all $k \ge 3$ using $(n_0, p_0)$.
+\end{remark}
+
+\section{Proof of Theorem~\ref{thm:infinitude}: Prime-Power Scaling and Infinitude}
+\label{sec:infinitude}
+
+We first record a simple non-divisibility lemma valid for all dimensions $k \ge 2$.
+
+\begin{lemma}[Large Primes Do Not Divide the Volume]
+\label{lem:q_not_dvd}
+Let $k \ge 2$ and $n \ge 1$, and let $d = (d_1, \dots, d_k)$ be an admissible $k$-box of volume $n$. If $q$ is a prime satisfying $q > \HS(d)$, then $q \nmid n$.
+\end{lemma}
+
+\begin{proof}
+Suppose for contradiction that $q \mid n = \prod_{i=1}^k d_i$. By Euclid's lemma, $q \mid d_{i_0}$ for some $i_0 \in \{1, \dots, k\}$, so $q \le d_{i_0}$. Because $k \ge 2$, we may choose an index $j \ne i_0$. Then $d_{i_0}$ divides the face area $\prod_{\ell \ne j} d_\ell = n / d_j$, whence
+\[
+q \;\le\; d_{i_0} \;\le\; \frac{n}{d_j} \;\le\; \sum_{r=1}^k \frac{n}{d_r} \;=\; \HS(d) \;<\; q,
+\]
+a contradiction.
+\end{proof}
+
+Note that the hypothesis $k \ge 2$ is sharp: for $k = 1$, the trivial $1$-box $d = (n)$ has $\HS(d) = 1$, which does not prevent primes $q > 1$ from dividing $n$.
+
+\begin{proposition}[Prime-Power Minimizer Lift]
+\label{prop:prime_lift}
+Let $k \ge 2$ and $n \ge 1$, let $d$ be a minimal $k$-box of volume $n$, and let $q$ be any prime with $q > \HS(d)$. Then:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item The scaled tuple $q \cdot d = (q d_1, \dots, q d_k)$ is a minimal $k$-box of volume $q^k n$, with $\HS(q \cdot d) = q^{k-1} \HS(d)$.
+  \item Every minimal $k$-box $E$ of volume $q^k n$ satisfies $E = q \cdot e$ for some minimal $k$-box $e$ of volume $n$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Clearly $q \cdot d$ is an admissible $k$-box of volume $q^k n$ with $\HS(q \cdot d) = q^{k-1} \HS(d)$. Let $E = (E_1, \dots, E_k)$ be any admissible $k$-box of volume $q^k n$. By Lemma~\ref{lem:q_not_dvd}, $q \nmid n$, so unique factorization writes $E_i = q^{e_i} u_i$ with $q \nmid u_i$, $\sum_{i=1}^k e_i = k$, and $\prod_{i=1}^k u_i = n$. There are exactly two cases:
+
+\begin{itemize}[leftmargin=1.6em,itemsep=3pt]
+  \item \textbf{Case A ($\forall i,\; e_i \ge 1$):} Since $\sum_{i=1}^k e_i = k$ and each $e_i \ge 1$, we must have $e_i = 1$ for every $i \in \{1, \dots, k\}$. Thus $E = q \cdot u$ where $u = (u_1, \dots, u_k)$ is automatically sorted (since $q > 0$ and $E$ is sorted) and hence an admissible $k$-box of volume $n$. By minimality of $d$,
+  \[
+  \HS(E) \;=\; q^{k-1} \HS(u) \;\ge\; q^{k-1} \HS(d) \;=\; \HS(q \cdot d),
+  \]
+  with equality if and only if $u$ is a minimal $k$-box of volume $n$.
+  \item \textbf{Case B ($\exists i_0,\; e_{i_0} = 0$):} Then $E_{i_0} = u_{i_0} \mid n$, so $n / u_{i_0} \ge 1$. Keeping only the single face term at index $i_0$ yields
+  \[
+  \HS(E) \;\ge\; \frac{q^k n}{E_{i_0}} \;=\; q^k \frac{n}{u_{i_0}} \;\ge\; q^k \;=\; q^{k-1} \cdot q \;>\; q^{k-1} \HS(d) \;=\; \HS(q \cdot d).
+  \]
+\end{itemize}
+Thus $\HS(E) \ge \HS(q \cdot d)$ in both cases, establishing~(1). Because Case~B gives a strict inequality, any minimal $k$-box $E$ of volume $q^k n$ must fall in Case~A with $\HS(u) = \HS(d)$, establishing~(2).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:infinitude}]
+The first assertion is Proposition~\ref{prop:prime_lift}. Fix any integer $k \ge 3$, and apply Theorem~\ref{thm:all_k} to obtain the volume $N_k$ with minimal half-surface area $S_k$ and exactly two distinct minimal $k$-boxes $C_1(k) \ne C_2(k)$. For every prime $q > S_k$, Proposition~\ref{prop:prime_lift} implies that $q \cdot C_1(k)$ and $q \cdot C_2(k)$ are the unique global minimal $k$-boxes of volume $q^k N_k$, and they are distinct because multiplication by $q > 0$ is injective.
+
+Given any threshold $M \in \N$, Euclid's theorem furnishes a prime $q > \max(M, S_k)$, giving a counterexample volume $q^k N_k \ge q > M$. More quantitatively, for all sufficiently large $X$, every prime $q$ in the interval $(S_k,\; (X / N_k)^{1/k}]$ produces a distinct counterexample volume $q^k N_k \le X$. By the Prime Number Theorem (or Chebyshev's lower bound~\cite{tenenbaum2015introduction}), the number of such primes is
+\[
+\pi\!\left((X / N_k)^{1/k}\right) - \pi(S_k) \;\gg_k\; \frac{X^{1/k}}{\log X},
+\]
+yielding~\eqref{eq:count_lower}.
+\end{proof}
+
+\section{Standalone Lean~4.36.0 Verification and Open Problems}
+\label{sec:lean_open}
+
+To ensure that none of the divisor enumerations, primality checks, $p_0$-adic exponent inequalities, or multi-digit integer comparisons suffer from transcription or overflow errors, all main disproofs and lifting theorems have been formally kernel-checked in standalone Lean~4.36.0~\cite{demoura2021lean4} (\code{Init}/\code{Std} only, with zero Mathlib dependency, zero \code{sorry}, zero \code{native\_decide}, and no custom axioms). Table~\ref{tab:lean} summarizes the exact formally checked theorem signatures and their provenance mapping against the statements in this paper.
+
+\begin{table}[t]
+\centering
+\caption{Standalone Lean~4.36.0 kernel-verified theorems (\code{ELAN\_TOOLCHAIN=leanprover/lean4:v4.36.0}, zero Mathlib, zero \code{sorry}, zero \code{native\_decide}, axioms strictly \code{[propext, Classical.choice, Quot.sound]}). Module \textbf{A} denotes \code{RotgeTenenbaumAllKInfinite.lean}; module \textbf{B} denotes \code{RotgeTenenbaumRecord278B.lean}.}
+\label{tab:lean}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}c >{\raggedright\arraybackslash}p{5.2cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Mod.} & \textbf{Lean Theorem} & \textbf{Paper Result \& Scope} \\
+\midrule
+\textbf{A} & \code{main\_all\_dimensions} & Theorem~\ref{thm:all_k}: $\forall k \ge 3$, $\neg\,\text{\code{UniqueMinBoxInDim}}\,k$ via $C_1(k) \ne C_2(k)$ at $N_k = p_0^{k-3} n_0$. \\[3pt]
+\textbf{A} & \code{counterexample\_k4} & Explicit $k = 4$ instantiation at $N_4 = p_0 n_0$ with $S_4 = 885{,}013{,}227{,}646{,}862{,}101{,}790$. \\[3pt]
+\textbf{A} & \code{prime\_power\_minimizer\_lift} & Proposition~\ref{prop:prime_lift}(1): $\forall k \ge 2$, prime $q > \HS(d) \implies q \cdot d$ is minimal for $q^k n$. \\[3pt]
+\textbf{A} & \code{rotge\_tenenbaum\_infinitely\_many\_all\_k} & Theorem~\ref{thm:infinitude}: $\forall k \ge 3, \forall M \in \N, \exists n \ge M$ with two distinct minimal $k$-boxes. \\[3pt]
+\textbf{B} & \code{disproof\_rotge\_tenenbaum\_k3\_record} & Theorem~\ref{thm:records}(1): $N_3 = 278{,}129{,}550{,}930$ with $R_1, R_2$ ($\HS_3 = 128{,}799{,}341$). \\[3pt]
+\textbf{B} & \code{disproof\_rotge\_tenenbaum\_k4\_record} & Theorem~\ref{thm:records}(2): $N_4^{\mathrm{rec}} = 6521 N_3$ with $R_1^{(4)}, R_2^{(4)}$ ($\HS_4 = 1{,}118{,}030{,}053{,}591$). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+All finite divisor enumerations are independently cross-checked by zero-dependency arbitrary-precision Python verification scripts (\code{verify.py} in each repository), which additionally confirm exact multiplicity $2$ and the runner-up gaps listed in Table~\ref{tab:constants}. Exact multiplicity $2$ for all $N_k$ ($k \ge 3$) and $q^k N_k$ is established in Corollary~\ref{cor:exact_two} and Proposition~\ref{prop:prime_lift}(2) from the strict inequalities proved in Sections~\ref{sec:all_k} and~\ref{sec:infinitude}.
+
+Our results leave four natural questions open:
+
+\begin{openproblem}[Minimal Counterexample Volume]
+Determine the exact smallest integer $n_{\min}(3)$ for which $(\mathcal{P}_{n,3})$ has at least two distinct minimal $3$-boxes. Currently $10^8 < n_{\min}(3) \le 278{,}129{,}550{,}930$.
+\end{openproblem}
+
+\begin{openproblem}[Infinitely Many Primitive and Squarefree Counterexamples]
+\label{op:primitive}
+For each fixed dimension $k \ge 3$, do there exist infinitely many volumes $n$ admitting two distinct \emph{primitive} (equivalently, pairwise non-homothetic) minimal $k$-boxes? Even more strongly, do infinitely many \emph{squarefree} volumes $n$ fail uniqueness in dimension $k \ge 3$?
+\end{openproblem}
+
+\begin{openproblem}[Arbitrary Multiplicity of Minimal $k$-Boxes]
+For fixed $k \ge 3$ and any integer $m \ge 3$, does there exist a volume $n$ admitting at least $m$ distinct minimal $k$-boxes?
+\end{openproblem}
+
+\begin{openproblem}[Asymptotic Counting of Exceptional Volumes]
+Let $\mathcal{E}_k(X) = |\{n \le X : (\mathcal{P}_{n,k}) \text{ has non-unique minimizers}\}|$. Theorem~\ref{thm:infinitude} shows $\mathcal{E}_k(X) \gg_k X^{1/k} / \log X$ for every $k \ge 3$. Does $\mathcal{E}_k(X)$ have asymptotic density $0$ (i.e., $\mathcal{E}_k(X) = o(X)$), and what is its true order of magnitude as $X \to \infty$?
+\end{openproblem}
+
+\section*{Reproducibility and AI-Assistance Disclosure}
+\label{sec:disclosure}
+
+\paragraph{Code and Verification Artifacts.}
+The standalone Lean~4.36.0 proofs and Python verification scripts are archived in two companion repositories: \url{https://github.com/jrobert1430-cyber/rotge-tenenbaum-all-k-infinite} (Theorem~\ref{thm:all_k} and Theorem~\ref{thm:infinitude}) and \url{https://github.com/jrobert1430-cyber/rotge-tenenbaum-record-278b} (Theorem~\ref{thm:records}). Each Lean file compiles in under $6$\,s with \code{ELAN\_TOOLCHAIN=leanprover/lean4:v4.36.0 lean <file>.lean}, and each \code{verify.py} runs in under $3$\,s using only the Python standard library.
+
+\paragraph{AI-Assistance Disclosure.}
+In developing the refinement-matrix search, Lean~4.36.0 formalizations, verification scripts, and manuscript exposition, the author used custom locally trained reasoning models and automated verification harnesses alongside general-purpose large language model assistants (Gemini and Claude) for proof engineering, literature cross-checking, and manuscript editing. Every numerical claim, divisor enumeration, primality check, and theorem in this manuscript is independently verified either by the standalone Lean~4.36.0 kernel (with zero \code{sorry}, zero \code{native\_decide}, and standard axioms only) or by exact arbitrary-precision Python arithmetic; no language model or external service is required to check any proof.
+
+{\small
+\bibliographystyle{plainnat}
+\bibliography{references}
+}
+
+\end{document}
