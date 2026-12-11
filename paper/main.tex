@@ -38,11 +38,11 @@
 \newtheorem{remark}[theorem]{Remark}
 \newtheorem{openproblem}[theorem]{Open Problem}
 
-\title{\Large\textbf{Non-Uniqueness of Minimum-Surface Integral Boxes\\in Every Dimension $k \ge 3$}}
+\title{\vspace{-2.0em}\Large\textbf{Non-Uniqueness of Minimum-Surface Integral Boxes\\in Every Dimension $k \ge 3$}}
 
-\author{Josh Roberts\thanks{Independent Researcher. ORCID: \href{https://orcid.org/0009-0005-6232-3934}{0009-0005-6232-3934}. See the Reproducibility and AI-Assistance Disclosure section at the end of the paper.}}
+\author{Josh Roberts\thanks{Independent Researcher. ORCID: \href{https://orcid.org/0009-0005-6232-3934}{0009-0005-6232-3934}. Human research director and accountable author; mathematical discovery, formal verification, and primary manuscript drafting were carried out with autonomous AI agents (see the Authorship, Methodology, and Verification Notice on page~1 and the full disclosure section at the end of the paper).}}
 
-\date{December 10, 2026}
+\date{\vspace{-0.4em}December 10, 2026\vspace{-0.8em}}
 
 \begin{document}
 \maketitle
@@ -59,6 +59,18 @@ All core disproofs, arbitrary-dimension lifting bounds, prime-power scaling lemm
 
 \noindent\textbf{MSC 2020:} 11N25, 11N37, 11Y55, 68V20.\\
 \textbf{Keywords:} integral boxes; minimal surface area; divisor distribution; refinement matrix; Lean~4 formal verification.
+
+\smallskip
+{\setlength{\fboxsep}{5pt}\noindent\fcolorbox{black!25}{black!3}{%
+\begin{minipage}{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}
+\footnotesize
+\textbf{Authorship, Methodology, and Verification Notice.}\\[2pt]
+\textbf{Human author (Josh Roberts):} Problem selection and formulation, research direction, design and operation of the automated discovery and formal-verification pipeline, review of results and framing, and full scholarly accountability for this manuscript.\\[1.5pt]
+\textbf{AI agents and automated systems:} Autonomous mathematical exploration, proof-strategy search, construction of the formal Lean~4.36.0 proofs and deterministic verification scripts, literature cross-checking, and primary drafting of the \LaTeX{} exposition (using general-purpose AI reasoning/coding agents alongside custom local verification harnesses).\\[1.5pt]
+\textbf{Evaluation lens for readers and referees:} No mathematical claim in this paper rests on human or AI authority. Every theorem is independently checkable from the self-contained proofs below and the accompanying machine-checked artifacts (standalone zero-Mathlib Lean~4.36.0 proofs and arbitrary-precision Python \code{verify.py} scripts). Readers and referees should evaluate the work strictly on the faithfulness of the formal definitions to the cited literature, the mathematical validity of the proofs, and the reproducibility of the verification artifacts. See the full \hyperref[sec:disclosure]{Authorship, AI-Agent Role, and Reproducibility Disclosure} at the end of the paper.
+\end{minipage}%
+}}
+\medskip
 
 \section{Introduction and Main Results}
 \label{sec:intro}
@@ -576,14 +588,16 @@ For fixed $k \ge 3$ and any integer $m \ge 3$, does there exist a volume $n$ adm
 Let $\mathcal{E}_k(X) = |\{n \le X : (\mathcal{P}_{n,k}) \text{ has non-unique minimizers}\}|$. Theorem~\ref{thm:infinitude} shows $\mathcal{E}_k(X) \gg_k X^{1/k} / \log X$ for every $k \ge 3$. Does $\mathcal{E}_k(X)$ have asymptotic density $0$ (i.e., $\mathcal{E}_k(X) = o(X)$), and what is its true order of magnitude as $X \to \infty$?
 \end{openproblem}
 
-\section*{Reproducibility and AI-Assistance Disclosure}
-\label{sec:disclosure}
+\phantomsection\label{sec:disclosure}\section*{Authorship, AI-Agent Role, and Reproducibility Disclosure}
 
-\paragraph{Code and Verification Artifacts.}
-The standalone Lean~4.36.0 proofs and Python verification scripts are archived in two companion repositories: \url{https://github.com/jrobert1430-cyber/rotge-tenenbaum-all-k-infinite} (Theorem~\ref{thm:all_k} and Theorem~\ref{thm:infinitude}) and \url{https://github.com/jrobert1430-cyber/rotge-tenenbaum-record-278b} (Theorem~\ref{thm:records}). Each Lean file compiles in under $6$\,s with \code{ELAN\_TOOLCHAIN=leanprover/lean4:v4.36.0 lean <file>.lean}, and each \code{verify.py} runs in under $3$\,s using only the Python standard library.
+\paragraph{Human Author Role (Josh Roberts).}
+Josh Roberts conceived the project, selected and formulated the problem, directed the research program, designed and operated the automated discovery and formal-verification pipeline, reviewed all mathematical claims, formalizations, and framing, and assumes full scholarly accountability for this manuscript.
 
-\paragraph{AI-Assistance Disclosure.}
-In developing the refinement-matrix search, Lean~4.36.0 formalizations, verification scripts, and manuscript exposition, the author used custom locally trained reasoning models and automated verification harnesses alongside general-purpose large language model assistants (Gemini and Claude) for proof engineering, literature cross-checking, and manuscript editing. Every numerical claim, divisor enumeration, primality check, and theorem in this manuscript is independently verified either by the standalone Lean~4.36.0 kernel (with zero \code{sorry}, zero \code{native\_decide}, and standard axioms only) or by exact arbitrary-precision Python arithmetic; no language model or external service is required to check any proof.
+\paragraph{AI Agent and Automated System Role.}
+Autonomous AI reasoning and coding agents (including general-purpose large language model assistants such as Gemini and Claude) alongside custom locally trained reasoning models and automated verification harnesses carried out mathematical exploration, refinement-matrix and proof-strategy search, construction of the formal Lean~4.36.0 proofs and deterministic Python verification scripts, literature cross-checking, and primary drafting and editing of the \LaTeX{} manuscript under human direction and review.
+
+\paragraph{Code, Machine Verification, and Reproducibility.}
+The standalone Lean~4.36.0 proofs and Python verification scripts are archived in two companion repositories: \url{https://github.com/jrobert1430-cyber/rotge-tenenbaum-all-k-infinite} (Theorem~\ref{thm:all_k} and Theorem~\ref{thm:infinitude}) and \url{https://github.com/jrobert1430-cyber/rotge-tenenbaum-record-278b} (Theorem~\ref{thm:records}). Each Lean file compiles in under $6$\,s with \code{ELAN\_TOOLCHAIN=\allowbreak leanprover/\allowbreak lean4:v4.36.0 lean <file>.lean}, and each \code{verify.py} runs in under $3$\,s using only the Python standard library. Every numerical claim, divisor enumeration, primality check, and theorem in this manuscript is independently verified either by the standalone Lean~4.36.0 kernel (with zero \code{sorry}, zero \code{native\_decide}, and standard axioms only) or by exact arbitrary-precision Python arithmetic; no language model or external service is required to check any proof.
 
 {\small
 \bibliographystyle{plainnat}
