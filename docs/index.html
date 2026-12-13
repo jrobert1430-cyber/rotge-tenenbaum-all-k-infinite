@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Minimum-Surface Integral Boxes: Infinitely Many Counterexamples for All k ≥ 3</title>
+  <meta name="description" content="Standalone Lean 4.36.0 kernel-verified disproof showing uniqueness of minimum-surface integral k-boxes fails infinitely often in every dimension k >= 3.">
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --danger: #f87171;
+      --ok: #4ade80;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.65;
+    }
+    main {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+    }
+    .eyebrow {
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    h1 {
+      font-size: clamp(1.6rem, 3.5vw, 2.3rem);
+      line-height: 1.2;
+      margin: 0 0 14px;
+      color: #f8fafc;
+    }
+    h2 {
+      font-size: 1.25rem;
+      margin: 36px 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      color: #f8fafc;
+    }
+    p, li { color: var(--text); }
+    .lead {
+      font-size: 1.05rem;
+      color: #cbd5e1;
+      margin-bottom: 20px;
+    }
+    .callout {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin: 22px 0;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin: 22px 0;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .stat .k { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat .v { font-size: 1.45rem; font-weight: 700; margin-top: 4px; color: #f8fafc; }
+    .stat .v.bad { color: var(--danger); }
+    .stat .v.good { color: var(--ok); }
+    .stat .v.accent { color: var(--accent); }
+    .stat .s { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    figure {
+      margin: 26px 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    figure img { width: 100%; height: auto; display: block; border-radius: 8px; }
+    figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 10px; padding: 0 4px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 24px;
+      font-size: 0.92rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #172033; color: #cbd5e1; font-weight: 600; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr:last-child td { border-bottom: none; }
+    .pill-bad { color: var(--danger); font-weight: 600; }
+    .pill-good { color: var(--ok); font-weight: 600; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88em;
+      background: #1e293b;
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #e2e8f0;
+    }
+    pre {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+    }
+    pre code { background: none; padding: 0; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .links { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 24px; }
+    .btn {
+      display: inline-block;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+    }
+    .btn:hover { background: #263449; text-decoration: none; }
+    footer {
+      margin-top: 48px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Standalone Lean 4.36.0 Kernel-Verified Proof · Rotgé &amp; Tenenbaum (2026)</div>
+  <h1>Uniqueness of Minimum-Surface Integral Boxes Fails Infinitely Often for All <code>k ≥ 3</code></h1>
+  <p class="lead">Explicit counterexamples <code>N_k = p₀^(k−3) · n₀</code> in every dimension <code>k ≥ 3</code> and prime-power homothety lifting yielding infinitely many non-unique volumes — formalized in 1,770 lines of zero-Mathlib Lean 4.36.0.</p>
+
+  <div class="links">
+    <a class="btn" href="https://github.com/jrobert1430-cyber/rotge-tenenbaum-all-k-infinite">GitHub Repository</a>
+    <a class="btn" href="https://github.com/jrobert1430-cyber/rotge-tenenbaum-all-k-infinite/blob/main/RotgeTenenbaumAllKInfinite.lean">RotgeTenenbaumAllKInfinite.lean</a>
+    <a class="btn" href="https://github.com/jrobert1430-cyber/rotge-tenenbaum-all-k-infinite/blob/main/verify.py">verify.py</a>
+    <a class="btn" href="https://github.com/jrobert1430-cyber/rotge-tenenbaum-all-k-infinite/blob/main/paper/main.pdf">Manuscript PDF (13 pp.)</a>
+    <a class="btn" href="https://github.com/jrobert1430-cyber/rotge-tenenbaum-all-k-infinite/blob/main/audit/BLIND_CRITIC_AUDIT.md">Blind Critic Audit</a>
+  </div>
+
+  <div class="callout">
+    <strong>Plain-English Bottom Line:</strong> For 2D integral rectangles (<code>k = 2</code>), the minimum-perimeter integer box of any given area <code>n</code> is unique (governed by the middle divisors of <code>n</code>). Addressing the higher-dimensional and infinitude questions from Rotgé &amp; Tenenbaum (<em>J. Number Theory</em> 289, 2026 / <a href="https://arxiv.org/abs/2602.02349">arXiv:2602.02349</a>) and <code>Arxiv.«2602.02349».minimum_surface_box_unique</code>, we prove that for <strong>every</strong> dimension <code>k ≥ 3</code> and <strong>every</strong> bound <code>M ∈ ℕ</code>, there exists a volume <code>n ≥ M</code> admitting at least two distinct sorted integral <code>k</code>-boxes of minimal surface area.
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="k">Dimensions Covered</div>
+      <div class="v good">∀ k ≥ 3</div>
+      <div class="s">Infinitely many n ≥ M per dim</div>
+    </div>
+    <div class="stat">
+      <div class="k">Base Case n₀ (k = 3)</div>
+      <div class="v accent">384 divisors</div>
+      <div class="s">2,188 boxes · +1.79% runner-up gap</div>
+    </div>
+    <div class="stat">
+      <div class="k">Explicit k = 4 (N₄)</div>
+      <div class="v accent">27,563 boxes</div>
+      <div class="s">Exact 2 minimizers · +1.35% gap</div>
+    </div>
+    <div class="stat">
+      <div class="k">Trust Base (Lean 4.36.0)</div>
+      <div class="v good">0 sorry / 0 Mathlib</div>
+      <div class="s">1,770 lines · 3 standard axioms only</div>
+    </div>
+  </div>
+
+  <figure>
+    <img src="overview.svg" alt="Three-stage proof architecture: k=3 base kernel enumeration, k>=4 p0-adic 4-case lifting, and Euclid prime-power infinitude">
+    <figcaption><strong>Three-stage formal proof architecture:</strong> (1) Pure-kernel enumeration of all <code>384</code> divisors of <code>n₀</code> establishes the exact <code>k = 3</code> tie at <code>S₃</code>; (2) Inserting <code>p₀ = 6,026,543</code> lifts the tie to <code>N_k = p₀^(k−3) n₀</code> for all <code>k ≥ 4</code> via four exhaustive <code>p₀</code>-adic cases; (3) Scaling by any prime <code>q &gt; max(M, HS(C₁(k−3)))</code> preserves the global minimizers while strictly beating all non-homothetic factorizations.</figcaption>
+  </figure>
+
+  <h2>1. Kernel-Verified Theorems &amp; Axiom Footprint</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Theorem</th>
+        <th>Statement</th>
+        <th>Axioms (<code>#print axioms</code>)</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>main_all_dimensions</code></td>
+        <td><code>∀ k ≥ 3, ¬ UniqueMinBoxInDim k</code> via primitive <code>N_k = p₀^(k−3) n₀</code></td>
+        <td><code>[propext, Classical.choice, Quot.sound]</code></td>
+        <td class="pill-good">Proved (0 errors)</td>
+      </tr>
+      <tr>
+        <td><code>counterexample_k4</code></td>
+        <td>Explicit <code>k = 4</code> counterexample at <code>N₄ = 1,319,072,817,193,347,832,748,996,883</code></td>
+        <td><code>[propext, Classical.choice, Quot.sound]</code></td>
+        <td class="pill-good">Proved (0 errors)</td>
+      </tr>
+      <tr>
+        <td><code>prime_power_minimizer_lift</code></td>
+        <td>For <code>k ≥ 2</code> and prime <code>q &gt; halfSurface(d₁)</code>, <code>q · d₁</code> minimizes volume <code>q^k n</code></td>
+        <td>Standard Lean kernel</td>
+        <td class="pill-good">Proved (0 errors)</td>
+      </tr>
+      <tr>
+        <td><code>rotge_tenenbaum_infinitely_many_all_k</code></td>
+        <td><code>∀ k ≥ 3, ∀ M : ℕ, ∃ n ≥ M, ∃ d₁ d₂, ... d₁ ≠ d₂</code></td>
+        <td><code>[propext, Classical.choice, Quot.sound]</code></td>
+        <td class="pill-good">Proved (0 errors)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>2. Exact Constants &amp; 3×3 Refinement Matrix</h2>
+  <p>The base volume <code>n₀ = 3 · 19 · 71 · 109 · 131 · 457 · 661 · 3541² = 218,877,193,308,559,788,381</code> (<code>21</code> digits, <code>Ω(n₀) = 9</code>, odd) arises from a <code>3 × 3</code> refinement matrix <code>M₀</code> whose row products <code>B₁</code> and column products <code>B₂</code> share the exact same reciprocal sum <code>S₃ / n₀</code>:</p>
+  <pre><code>M₀ = [[3541,   71,   19],   row products B₁ = (4776809, 6525503, 7021803)
+      [ 457,  131,  109],   col products B₂ = (4854711, 6147961, 7333411)
+      [   3,  661, 3541]]  p₀ = 6,026,543 (prime, p₀ ∤ n₀, B₁[0], B₂[0] &lt; p₀ &lt; B₂[1], B₁[1])</code></pre>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Dimension / Volume</th>
+        <th class="num">τ(n)</th>
+        <th class="num">Sorted Boxes</th>
+        <th>Tied Minimal Boxes</th>
+        <th class="num">Global Min Half-Surface</th>
+        <th class="num">Runner-Up Gap</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong><code>k = 3</code> (<code>n₀</code>)</strong><br><code>218,877,193,308,559,788,381</code></td>
+        <td class="num">384</td>
+        <td class="num">2,188</td>
+        <td><code>(4776809, 6525503, 7021803)</code><br><code>(4854711, 6147961, 7333411)</code></td>
+        <td class="num"><code>110,533,689,768,463</code></td>
+        <td class="num"><code>+1,977,732,945,768</code><br>(+1.79%)</td>
+      </tr>
+      <tr>
+        <td><strong><code>k = 4</code> (<code>N₄ = p₀ n₀</code>)</strong><br><code>1,319,072,817,193,347,832,748,996,883</code></td>
+        <td class="num">768</td>
+        <td class="num">27,563</td>
+        <td><code>(4776809, p₀, 6525503, 7021803)</code><br><code>(4854711, p₀, 6147961, 7333411)</code></td>
+        <td class="num"><code>885,013,227,646,862,101,790</code></td>
+        <td class="num"><code>+11,918,892,640,187,520,024</code><br>(+1.35%)</td>
+      </tr>
+      <tr>
+        <td><strong>All <code>k ≥ 4</code> (<code>N_k = p₀^(k−3) n₀</code>)</strong></td>
+        <td class="num">384(k−2)</td>
+        <td class="num">—</td>
+        <td>Insert <code>p₀</code> <code>(k − 3)</code> times in <code>B₁, B₂</code></td>
+        <td class="num"><code>p₀^(k−4)(p₀ S₃ + (k − 3) n₀)</code></td>
+        <td class="num">Strictly &gt; 0 (∀ k ≥ 3)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>3. Four-Case Arbitrary-Dimension Lifting (<code>k = t + 3 ≥ 4</code>)</h2>
+  <p>Every admissible <code>k</code>-box <code>D</code> of volume <code>p₀^t n₀</code> factors uniquely as <code>D_i = p₀^(e_i) d_i</code> with <code>p₀ ∤ d_i</code>, <code>∑ e_i = t</code>, and <code>∏ d_i = n₀</code>. Partitioning indices into <code>L₀</code> (<code>e_i = 0</code>, size <code>m₀</code>), <code>L₁</code> (<code>e_i = 1</code>, size <code>m₁</code>), and <code>L₂</code> (<code>e_i ≥ 2</code>, size <code>m₂</code>) forces <code>m₀ ≥ 3 + m₂ ≥ 3</code> and <code>t ≤ m₁ + 2(m₀ − 3)</code>:</p>
+  <ul>
+    <li><strong>Case 1a (<code>m₀ = 3, r₁ = 0</code>):</strong> All <code>t</code> edges with <code>e_i = 1</code> equal <code>p₀</code>, reducing directly to <code>lower_bound_boxes3_any</code> over <code>n₀</code>.</li>
+    <li><strong>Case 1b (<code>m₀ = 3, 1 ≤ r₁ ≤ 9</code>):</strong> Since <code>Ω(n₀) = 9</code> and <code>n₀</code> is odd, <code>∏_{e_i=1} d_i ≥ 3^(r₁)</code>. Pure-<code>Nat</code> 3-variable AM–GM (<code>am_gm_3</code>) proves <code>(p₀ S₃ + r₁ n₀)³ ≤ 27 p₀³ 3^(r₁) n₀² ≤ (p₀ ∑_{L₀} n₀/d)³</code> with strict margins from <code>1.2253×</code> (<code>r₁ = 1</code>) to <code>304.2352×</code> (<code>r₁ = 9</code>).</li>
+    <li><strong>Case 2a (<code>4 ≤ m₀ ≤ 9</code>):</strong> The smallest entry in <code>L₀</code> satisfies <code>d_min ≤ ⌊n₀^(1/4)⌋ = 121,632</code>, so one face alone satisfies <code>p₀ (n₀ / d_min) &gt; p₀ S₃ + 21 n₀</code> (margin <code>2.0607×</code>).</li>
+    <li><strong>Case 2b (<code>m₀ ≥ 10</code>):</strong> Since <code>Ω(n₀) = 9</code>, at least <code>m₀ − 9 ≥ 1</code> entries of <code>L₀</code> equal <code>1</code>; using <code>p₀ S₃ ≤ 4 n₀</code>, <code>p₀ (m₀ − 9) n₀ &gt; p₀ S₃ + (2(m₀ − 3) + 9) n₀</code> (boundary at <code>m₀ = 10</code>: <code>27 &lt; 6,026,543</code>).</li>
+  </ul>
+
+  <h2>4. Assumptions, Scope Boundaries &amp; How to Reproduce</h2>
+  <ul>
+    <li><strong>Definition equivalence:</strong> <code>IsAdmissible n k d</code> enforces <code>d.length = k</code>, positivity, <code>Pairwise (· ≤ ·)</code>, and <code>d.prod = n</code>; <code>halfSurfaceExact_eq_halfSurfaceDiv</code> formally equates <code>halfSurfaceExact d</code> to <code>∑ x ∈ d, d.prod / x</code>. Refuting <code>UniqueMinBoxInDim k</code> implies <code>¬ ∃!</code> without relying on existence boilerplate.</li>
+    <li><strong>Homothetic vs. primitive infinitude:</strong> <code>N_k = p₀^(k−3) n₀</code> gives one explicit <em>primitive</em> (<code>gcd = 1</code>) counterexample per dimension <code>k ≥ 3</code>, whereas <code>rotge_tenenbaum_infinitely_many_all_k</code> produces infinitely many distinct counterexample volumes <code>q^k N_k</code> via homothety. Infinitely many primitive (non-homothetic) counterexamples for each <code>k ≥ 3</code> remain an open problem.</li>
+    <li><strong>Multiplicity (<code>≥ 2</code> vs. <code>= 2</code>):</strong> The Lean theorems establish at least two distinct global minimizers (<code>d₁ ≠ d₂</code>). Exact multiplicity <code>= 2</code> follows from strictness in every non-1a branch and Case B of <code>prime_power_minimizer_lift</code>, and is exhaustively verified in <code>verify.py</code> for <code>k = 3</code> and <code>k = 4</code>.</li>
+  </ul>
+
+  <p>Reproduce both independent verifiers locally and inspect the trust base:</p>
+  <pre><code>ELAN_TOOLCHAIN=leanprover/lean4:v4.36.0 lean RotgeTenenbaumAllKInfinite.lean
+python3 verify.py
+rg -n '\b(sorry|admit|axiom|native_decide|unsafe|implemented_by|extern|partial)\b' RotgeTenenbaumAllKInfinite.lean</code></pre>
+
+  <footer>
+    Formalization and manuscript artifacts (<a href="https://github.com/jrobert1430-cyber/rotge-tenenbaum-all-k-infinite/blob/main/audit/BLIND_CRITIC_AUDIT.md">Blind Critic Audit</a>, <a href="https://github.com/jrobert1430-cyber/rotge-tenenbaum-all-k-infinite/blob/main/audit/MANUSCRIPT_QA_SIGNOFF.md">Manuscript QA Signoff</a>, <a href="https://github.com/jrobert1430-cyber/rotge-tenenbaum-all-k-infinite/blob/main/audit/CITATION_AUDIT.md">Citation Audit</a>) resolving the higher-dimensional and infinitude questions of J. Rotgé &amp; G. Tenenbaum (<em>J. Number Theory</em> 289, 2026, 85–95; <a href="https://arxiv.org/abs/2602.02349">arXiv:2602.02349</a>).
+  </footer>
+</main>
+</body>
+</html>

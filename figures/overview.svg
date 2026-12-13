@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" aria-labelledby="title desc">
+  <title id="title">Rotgé–Tenenbaum Minimal-Surface Box Uniqueness Fails Infinitely Often for All k ≥ 3</title>
+  <desc>Three-stage proof architecture: k=3 base kernel enumeration over 384 divisors of n0, arbitrary-dimension lifting for k ≥ 4 via 4-case pigeonhole analysis, and Euclid prime-power scaling yielding infinitely many counterexample volumes in every dimension k ≥ 3.</desc>
+  <defs>
+    <style>
+      .bg { fill: #0f172a; }
+      .card { fill: #1e293b; stroke: #334155; stroke-width: 1.25; }
+      .subcard { fill: #0f172a; stroke: #334155; stroke-width: 1; }
+      .pill-blue { fill: #0c4a6e; stroke: #38bdf8; stroke-width: 1; }
+      .pill-green { fill: #052e16; stroke: #4ade80; stroke-width: 1; }
+      .pill-purple { fill: #2e1065; stroke: #a78bfa; stroke-width: 1; }
+      .t-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; font-size: 16.5px; font-weight: 700; fill: #f8fafc; }
+      .t-sub { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; font-size: 11.5px; fill: #94a3b8; }
+      .t-h { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; font-size: 13px; font-weight: 700; fill: #f8fafc; }
+      .t-lbl { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+      .t-body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; font-size: 11px; fill: #cbd5e1; }
+      .t-muted { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; font-size: 10.2px; fill: #94a3b8; }
+      .t-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.2px; fill: #e2e8f0; }
+      .t-mono-sm { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 9.5px; fill: #cbd5e1; }
+      .c-blue { fill: #38bdf8; }
+      .c-green { fill: #4ade80; }
+      .c-purple { fill: #a78bfa; }
+      .c-red { fill: #f87171; }
+      .arrow { stroke: #64748b; stroke-width: 1.75; fill: none; }
+    </style>
+    <marker id="arrowhead" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+      <polygon points="0 0, 7 3.5, 0 7" fill="#64748b" />
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect class="bg" x="0" y="0" width="960" height="400" rx="12" />
+
+  <!-- Header -->
+  <text class="t-title" x="28" y="34">Minimum-Surface Integral Box Uniqueness Fails Infinitely Often for All k ≥ 3</text>
+  <text class="t-sub" x="28" y="53">Standalone Lean 4.36.0 Proof (1,770 lines · 0 Mathlib · 0 sorry · Standard axioms: propext, Classical.choice, Quot.sound)</text>
+
+  <!-- Top Right Status Pill -->
+  <rect class="pill-green" x="760" y="20" width="172" height="28" rx="14" />
+  <text class="t-lbl c-green" x="846" y="38" text-anchor="middle">LEAN + PYTHON VERIFIED</text>
+
+  <!-- Column 1: Stage 1 (Base Case k=3) -->
+  <rect class="card" x="28" y="72" width="286" height="278" rx="10" />
+  <text class="t-lbl c-blue" x="44" y="94">STAGE 1 · BASE CASE (k = 3)</text>
+  <text class="t-h" x="44" y="114">3×3 Refinement Matrix M₀</text>
+
+  <rect class="subcard" x="44" y="124" width="254" height="72" rx="7" />
+  <text class="t-mono" x="56" y="142">n₀ = 3·19·71·109·131·457·661·3541²</text>
+  <text class="t-mono-sm" x="56" y="159">   = 218,877,193,308,559,788,381 (21d)</text>
+  <text class="t-muted" x="56" y="177">384 divisors · 2,188 sorted 3-boxes</text>
+  <text class="t-muted" x="56" y="190">checkAllBoxes3_true (pure kernel decide)</text>
+
+  <rect class="subcard" x="44" y="205" width="254" height="88" rx="7" />
+  <text class="t-lbl c-green" x="56" y="222">EXACT TIE AT GLOBAL MIN S₃</text>
+  <text class="t-mono" x="56" y="239">B₁ = (4776809, 6525503, 7021803)</text>
+  <text class="t-mono" x="56" y="255">B₂ = (4854711, 6147961, 7333411)</text>
+  <text class="t-mono-sm" x="56" y="272">S₃ = 110,533,689,768,463 (exact)</text>
+  <text class="t-body" x="56" y="286">Runner-up gap: <tspan class="c-blue">+1.79%</tspan> (+1.98×10¹²)</text>
+
+  <rect class="pill-blue" x="44" y="303" width="254" height="32" rx="6" />
+  <text class="t-mono-sm" x="171" y="323" text-anchor="middle">lower_bound_boxes3_any · ∀ permutations</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line class="arrow" x1="316" y1="210" x2="334" y2="210" marker-end="url(#arrowhead)" />
+
+  <!-- Column 2: Stage 2 (All Dimensions k >= 4) -->
+  <rect class="card" x="337" y="72" width="286" height="278" rx="10" />
+  <text class="t-lbl c-purple" x="353" y="94">STAGE 2 · ALL DIMENSIONS (k ≥ 4)</text>
+  <text class="t-h" x="353" y="114">Insert p₀ = 6,026,543 (k−3 times)</text>
+
+  <rect class="subcard" x="353" y="124" width="254" height="60" rx="7" />
+  <text class="t-mono-sm" x="365" y="142">N_k = p₀^(k−3)·n₀  (p₀ ∤ n₀, Ω(n₀)=9)</text>
+  <text class="t-mono-sm" x="365" y="159">C₁,₂(k): insert p₀ between B[0] &amp; B[1]</text>
+  <text class="t-muted" x="365" y="175">k=4: N₄ (28d) · 27,563 boxes · +1.35% gap</text>
+
+  <rect class="subcard" x="353" y="193" width="254" height="100" rx="7" />
+  <text class="t-lbl c-purple" x="365" y="210">p₀-ADIC PARTITION (m₀ ≥ 3 + m₂)</text>
+  <text class="t-body" x="365" y="227"><tspan class="c-green">1a</tspan> m₀=3, r₁=0  → k=3 kernel bound</text>
+  <text class="t-body" x="365" y="244"><tspan class="c-green">1b</tspan> m₀=3, 1≤r₁≤9 → am_gm_3 (1.23×–304×)</text>
+  <text class="t-body" x="365" y="261"><tspan class="c-green">2a</tspan> 4≤m₀≤9 → d_min ≤ 121,632 (2.06×)</text>
+  <text class="t-body" x="365" y="278"><tspan class="c-green">2b</tspan> m₀≥10  → ≥ m₀−9 ones (p₀ &gt; 27)</text>
+
+  <rect class="pill-purple" x="353" y="303" width="254" height="32" rx="6" />
+  <text class="t-mono-sm" x="480" y="323" text-anchor="middle">main_all_dimensions (∀ k ≥ 3, ¬ Unique)</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line class="arrow" x1="625" y1="210" x2="643" y2="210" marker-end="url(#arrowhead)" />
+
+  <!-- Column 3: Stage 3 (Infinitude) -->
+  <rect class="card" x="646" y="72" width="286" height="278" rx="10" />
+  <text class="t-lbl c-green" x="662" y="94">STAGE 3 · INFINITUDE (∀ M ∈ ℕ)</text>
+  <text class="t-h" x="662" y="114">Prime-Power Homothety Lift</text>
+
+  <rect class="subcard" x="662" y="124" width="254" height="60" rx="7" />
+  <text class="t-body" x="674" y="142">Pick prime <tspan class="c-blue">q &gt; max(M, HS(C₁(k−3)))</tspan></text>
+  <text class="t-mono-sm" x="674" y="159">prime_not_dvd_of_gt_halfSurface</text>
+  <text class="t-muted" x="674" y="175">q ∤ N_k  ⇒  n = q^k · N_k ≥ q &gt; M</text>
+
+  <rect class="subcard" x="662" y="193" width="254" height="100" rx="7" />
+  <text class="t-lbl c-green" x="674" y="210">DICHOTOMY ON q^k · N_k</text>
+  <text class="t-body" x="674" y="228">• <tspan class="c-blue">All e_i ≥ 1</tspan> ⇒ every e_i = 1 (box = q·d)</text>
+  <text class="t-muted" x="684" y="243">HS(q·d) = q^(k−1) HS(d) ≥ HS(q·C₁)</text>
+  <text class="t-body" x="674" y="262">• <tspan class="c-red">Some e_i₀ = 0</tspan> ⇒ face ≥ q^k</text>
+  <text class="t-muted" x="684" y="277">Strict: q^k &gt; q^(k−1) HS(C₁) (gap &gt; 0)</text>
+
+  <rect class="pill-green" x="662" y="303" width="254" height="32" rx="6" />
+  <text class="t-mono-sm" x="789" y="323" text-anchor="middle">rotge_tenenbaum_infinitely_many_all_k</text>
+
+  <!-- Footer -->
+  <text class="t-muted" x="28" y="376">Refutes uniqueness of minimum-surface integral k-boxes (Rotgé &amp; Tenenbaum 2026, JNT 289 / arXiv:2602.02349) infinitely often in every k ≥ 3.</text>
+  <text class="t-muted" x="932" y="376" text-anchor="end">verify.py: 6/6 checks PASS</text>
+</svg>
